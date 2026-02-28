@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, FlatList, Pressable,
   TextInput, Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -29,18 +30,12 @@ function AddButton({ product }: { product: Product }) {
   if (inCart) {
     return (
       <View style={styles.qtyRow}>
-        <Pressable
-          onPress={() => { updateQuantity(product.id, qty - 1); }}
-          style={styles.qtyBtn}
-        >
-          <Ionicons name="remove" size={14} color={Colors.text} />
+        <Pressable onPress={() => { updateQuantity(product.id, qty - 1); }} style={styles.qtyMinus}>
+          <Ionicons name="remove" size={13} color={Colors.primary} />
         </Pressable>
-        <Text style={styles.qtyText}>{qty}</Text>
-        <Pressable
-          onPress={() => { addToCart(product); }}
-          style={[styles.qtyBtn, { backgroundColor: Colors.primary }]}
-        >
-          <Ionicons name="add" size={14} color={Colors.white} />
+        <Text style={styles.qtyNum}>{qty}</Text>
+        <Pressable onPress={() => { addToCart(product); }} style={styles.qtyPlus}>
+          <Ionicons name="add" size={13} color={Colors.white} />
         </Pressable>
       </View>
     );
@@ -61,15 +56,19 @@ function ProductRow({ product, index }: { product: Product; index: number }) {
     : null;
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * 40).springify()} style={styles.productRow}>
-      <View style={[styles.productIcon, { backgroundColor: product.color + '1A' }]}>
-        <Ionicons name={product.icon as any} size={28} color={product.color} />
+    <Animated.View entering={FadeInDown.delay(index * 30).springify()} style={styles.row}>
+      <View style={[styles.rowImageBox, { backgroundColor: product.bgColor }]}>
+        {product.image ? (
+          <Image source={product.image} style={styles.rowImage} contentFit="contain" />
+        ) : (
+          <Ionicons name={product.icon as any} size={28} color={product.color} />
+        )}
       </View>
-      <View style={styles.productInfo}>
-        <Text style={styles.productBrand}>{product.brand}</Text>
-        <Text style={styles.productName} numberOfLines={1}>{product.name}</Text>
-        <View style={styles.metaRow}>
-          <Text style={styles.productUnit}>{product.unit}</Text>
+      <View style={styles.rowInfo}>
+        <Text style={styles.rowBrand}>{product.brand}</Text>
+        <Text style={styles.rowName} numberOfLines={1}>{product.name}</Text>
+        <View style={styles.rowMeta}>
+          <Text style={styles.rowUnit}>{product.unit}</Text>
           {product.isOrganic && (
             <View style={styles.organicTag}>
               <Ionicons name="leaf" size={9} color={Colors.primary} />
@@ -78,42 +77,35 @@ function ProductRow({ product, index }: { product: Product; index: number }) {
           )}
         </View>
         <View style={styles.ratingRow}>
-          <Ionicons name="star" size={11} color="#F59E0B" />
-          <Text style={styles.ratingText}>{product.rating}</Text>
-          <Text style={styles.reviewText}>({product.reviews})</Text>
+          <Ionicons name="star" size={11} color={Colors.accent} />
+          <Text style={styles.ratingNum}>{product.rating}</Text>
+          <Text style={styles.reviewCount}>({product.reviews})</Text>
         </View>
       </View>
-      <View style={styles.productRight}>
-        <View style={styles.priceBlock}>
-          {discount && (
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountText}>{discount}%</Text>
-            </View>
-          )}
-          <Text style={styles.productPrice}>${product.price.toFixed(2)}</Text>
-          {product.originalPrice && (
-            <Text style={styles.originalPrice}>${product.originalPrice.toFixed(2)}</Text>
-          )}
-        </View>
+      <View style={styles.rowRight}>
+        {discount ? (
+          <View style={styles.discountTag}>
+            <Text style={styles.discountTagText}>{discount}% OFF</Text>
+          </View>
+        ) : null}
+        <Text style={styles.rowPrice}>${product.price.toFixed(2)}</Text>
+        {product.originalPrice && (
+          <Text style={styles.oldPrice}>${product.originalPrice.toFixed(2)}</Text>
+        )}
         <AddButton product={product} />
       </View>
     </Animated.View>
   );
 }
 
-function CategoryChip({ category, isSelected, onPress }: { category: Category; isSelected: boolean; onPress: () => void }) {
+function CategoryChip({ cat, selected, onPress }: { cat: Category; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        styles.chip,
-        isSelected && { backgroundColor: category.color, borderColor: category.color }
-      ]}
+      style={[styles.chip, selected && { backgroundColor: cat.color, borderColor: cat.color }]}
     >
-      <Ionicons name={category.icon as any} size={13} color={isSelected ? Colors.white : Colors.textSecondary} />
-      <Text style={[styles.chipText, isSelected && { color: Colors.white }]}>
-        {category.name}
-      </Text>
+      <Ionicons name={cat.icon as any} size={12} color={selected ? Colors.white : Colors.textSecondary} />
+      <Text style={[styles.chipText, selected && { color: Colors.white }]}>{cat.name}</Text>
     </Pressable>
   );
 }
@@ -141,15 +133,16 @@ export default function ShopScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Shop</Text>
-        <Text style={styles.headerSub}>{filtered.length} products</Text>
+        <View style={styles.headerRight}>
+          <Ionicons name="options-outline" size={20} color={Colors.textSecondary} />
+          <Text style={styles.countText}>{filtered.length} items</Text>
+        </View>
       </View>
 
-      {/* Search */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={18} color={Colors.textSecondary} style={styles.searchIcon} />
+      <View style={styles.searchBox}>
+        <Ionicons name="search" size={17} color={Colors.textSecondary} style={{ marginRight: 8 }} />
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -160,12 +153,11 @@ export default function ShopScreen() {
         />
         {query.length > 0 && Platform.OS !== 'ios' && (
           <Pressable onPress={() => setQuery('')}>
-            <Ionicons name="close-circle" size={18} color={Colors.textSecondary} />
+            <Ionicons name="close-circle" size={17} color={Colors.textMuted} />
           </Pressable>
         )}
       </View>
 
-      {/* Category chips */}
       <FlatList
         data={CATEGORIES}
         horizontal
@@ -174,18 +166,17 @@ export default function ShopScreen() {
         contentContainerStyle={styles.chipsRow}
         renderItem={({ item }) => (
           <CategoryChip
-            category={item}
-            isSelected={selectedCat === item.id}
+            cat={item}
+            selected={selectedCat === item.id}
             onPress={() => {
               if (Platform.OS !== 'web') Haptics.selectionAsync();
               setSelectedCat(prev => prev === item.id ? null : item.id);
             }}
           />
         )}
-        style={styles.chipsList}
+        style={{ maxHeight: 46, marginBottom: 6 }}
       />
 
-      {/* Products */}
       <FlatList
         data={filtered}
         keyExtractor={p => p.id}
@@ -193,234 +184,73 @@ export default function ShopScreen() {
         contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 100 }]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
+          <View style={styles.emptyBox}>
             <Ionicons name="search-outline" size={48} color={Colors.textMuted} />
             <Text style={styles.emptyTitle}>No products found</Text>
             <Text style={styles.emptyText}>Try a different search or category</Text>
           </View>
         }
-        scrollEnabled
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  container: { flex: 1, backgroundColor: Colors.background },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    paddingTop: 8,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 20, paddingBottom: 14, paddingTop: 8,
   },
-  headerTitle: {
-    fontFamily: 'Poppins_700Bold',
-    fontSize: 28,
-    color: Colors.text,
+  headerTitle: { fontFamily: 'Poppins_700Bold', fontSize: 28, color: Colors.text },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  countText: { fontFamily: 'Poppins_400Regular', fontSize: 13, color: Colors.textSecondary },
+  searchBox: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginBottom: 12,
+    backgroundColor: Colors.white, borderRadius: 14, paddingHorizontal: 14,
+    borderWidth: 1.5, borderColor: Colors.cardBorder, height: 46,
+    shadowColor: Colors.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 6, elevation: 2,
   },
-  headerSub: {
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginBottom: 4,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 20,
-    marginBottom: 12,
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    height: 46,
-  },
-  searchIcon: {
-    marginRight: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 14,
-    color: Colors.text,
-    height: '100%',
-  },
-  chipsList: {
-    maxHeight: 46,
-    marginBottom: 8,
-  },
-  chipsRow: {
-    paddingHorizontal: 20,
-    gap: 8,
-  },
+  searchInput: { flex: 1, fontFamily: 'Poppins_400Regular', fontSize: 14, color: Colors.text, height: '100%' },
+  chipsRow: { paddingHorizontal: 20, gap: 8 },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16,
+    backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.cardBorder,
   },
-  chipText: {
-    fontFamily: 'Poppins_500Medium',
-    fontSize: 12,
-    color: Colors.textSecondary,
+  chipText: { fontFamily: 'Poppins_500Medium', fontSize: 12, color: Colors.textSecondary },
+  listContent: { paddingHorizontal: 20, paddingTop: 10, gap: 10 },
+  row: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: Colors.white, borderRadius: 18, padding: 14,
+    borderWidth: 1, borderColor: Colors.cardBorder, gap: 12,
+    shadowColor: Colors.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 1, shadowRadius: 8, elevation: 2,
   },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    gap: 10,
-  },
-  productRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    gap: 12,
-  },
-  productIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  productInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  productBrand: {
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 10,
-    color: Colors.textSecondary,
-  },
-  productName: {
-    fontFamily: 'Poppins_600SemiBold',
-    fontSize: 14,
-    color: Colors.text,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  productUnit: {
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 11,
-    color: Colors.textMuted,
-  },
+  rowImageBox: { width: 68, height: 68, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  rowImage: { width: 54, height: 54 },
+  rowInfo: { flex: 1, gap: 2 },
+  rowBrand: { fontFamily: 'Poppins_400Regular', fontSize: 10, color: Colors.textSecondary },
+  rowName: { fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: Colors.text },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowUnit: { fontFamily: 'Poppins_400Regular', fontSize: 11, color: Colors.textMuted },
   organicTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: Colors.primary + '22',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    flexDirection: 'row', alignItems: 'center', gap: 3,
+    backgroundColor: Colors.primaryLight, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6,
   },
-  organicTagText: {
-    fontFamily: 'Poppins_500Medium',
-    fontSize: 9,
-    color: Colors.primary,
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  ratingText: {
-    fontFamily: 'Poppins_600SemiBold',
-    fontSize: 11,
-    color: Colors.text,
-  },
-  reviewText: {
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 11,
-    color: Colors.textSecondary,
-  },
-  productRight: {
-    alignItems: 'flex-end',
-    gap: 10,
-  },
-  priceBlock: {
-    alignItems: 'flex-end',
-    gap: 2,
-  },
-  discountBadge: {
-    backgroundColor: Colors.error,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  discountText: {
-    fontFamily: 'Poppins_700Bold',
-    fontSize: 9,
-    color: Colors.white,
-  },
-  productPrice: {
-    fontFamily: 'Poppins_700Bold',
-    fontSize: 16,
-    color: Colors.text,
-  },
-  originalPrice: {
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 11,
-    color: Colors.textMuted,
-    textDecorationLine: 'line-through',
-  },
-  addBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qtyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  qtyBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: Colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qtyText: {
-    fontFamily: 'Poppins_700Bold',
-    fontSize: 13,
-    color: Colors.text,
-    minWidth: 18,
-    textAlign: 'center',
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingTop: 80,
-    gap: 10,
-  },
-  emptyTitle: {
-    fontFamily: 'Poppins_600SemiBold',
-    fontSize: 18,
-    color: Colors.text,
-  },
-  emptyText: {
-    fontFamily: 'Poppins_400Regular',
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
+  organicTagText: { fontFamily: 'Poppins_500Medium', fontSize: 9, color: Colors.primary },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  ratingNum: { fontFamily: 'Poppins_600SemiBold', fontSize: 11, color: Colors.text },
+  reviewCount: { fontFamily: 'Poppins_400Regular', fontSize: 11, color: Colors.textSecondary },
+  rowRight: { alignItems: 'flex-end', gap: 6, minWidth: 70 },
+  discountTag: { backgroundColor: '#FEE2E2', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8 },
+  discountTagText: { fontFamily: 'Poppins_700Bold', fontSize: 9, color: Colors.error },
+  rowPrice: { fontFamily: 'Poppins_700Bold', fontSize: 16, color: Colors.text },
+  oldPrice: { fontFamily: 'Poppins_400Regular', fontSize: 11, color: Colors.textMuted, textDecorationLine: 'line-through' },
+  addBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  qtyMinus: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  qtyPlus: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  qtyNum: { fontFamily: 'Poppins_700Bold', fontSize: 13, color: Colors.text, minWidth: 16, textAlign: 'center' },
+  emptyBox: { alignItems: 'center', paddingTop: 80, gap: 10 },
+  emptyTitle: { fontFamily: 'Poppins_600SemiBold', fontSize: 18, color: Colors.text },
+  emptyText: { fontFamily: 'Poppins_400Regular', fontSize: 14, color: Colors.textSecondary },
 });
